@@ -22,12 +22,12 @@ class TerminationManager:
         """
         Episode ends if robot falls.
         """
-        base_height = self.robot.data.qpos[2]
+        base_height = float(self.robot.data.qpos[2])
 
-        return base_height < 0.20
+        return bool(base_height < 0.20)
 
     def truncated(self):
         """
         Episode ends after maximum episode length.
         """
-        return self.current_step >= self.max_steps
+        return bool(self.current_step >= self.max_steps)

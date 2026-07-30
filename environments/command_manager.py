@@ -7,8 +7,10 @@ import numpy as np
 
 class CommandManager:
 
-    def __init__(self):
-
+    def __init__(self, curriculum_manager):
+    
+        self.curriculum_manager = curriculum_manager
+        
         self.command = np.zeros(3, dtype=np.float32)
 
     def reset(self):
@@ -21,8 +23,12 @@ class CommandManager:
          yaw_rate]
         """
 
-        self.command[0] = np.random.uniform(0.2, 0.8)
+        max_velocity = self.curriculum_manager.get_max_velocity()
 
+        self.command[0] = np.random.uniform(
+            0.2,
+            max_velocity
+        )
         self.command[1] = 0.0
 
         self.command[2] = 0.0
