@@ -8,15 +8,16 @@ import numpy as np
 def forward_velocity_reward(robot, command):
     """
     Reward tracking the commanded forward velocity.
+    The forward velocity is measured in the robot body frame.
     """
 
-    actual_velocity = robot.data.qvel[0]
+    actual_velocity = robot.get_base_body_velocity()[0]
 
     target_velocity = command[0]
 
-    error = abs(actual_velocity - target_velocity)
+    error = actual_velocity - target_velocity
 
-    return np.exp(-2.0 * error)
+    return np.exp(-2.0 * np.square(error))
 
 
 def survival_reward():

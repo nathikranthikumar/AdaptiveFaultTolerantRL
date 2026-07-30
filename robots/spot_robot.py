@@ -63,7 +63,23 @@ class SpotRobot(BaseRobot):
         Returns base linear velocity.
         """
         return self.data.qvel[0:3].copy()
+        
+    def get_base_body_velocity(self):
+        """
+        Returns base linear velocity expressed in the robot body frame.
 
+        The first component corresponds to the robot's forward velocity.
+        """
+        world_velocity = self.data.qvel[0:3].copy()
+
+        # Body orientation matrix in world coordinates
+        rotation = self.data.xmat[1].reshape(3, 3)
+
+        # Convert world-frame velocity to body-frame velocity
+        body_velocity = rotation.T @ world_velocity
+
+        return body_velocity    
+        
 
     def get_base_angular_velocity(self):
         """
