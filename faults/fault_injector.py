@@ -32,6 +32,35 @@ class FaultInjector:
 
         self.severity = 1.0
         self.stuck_value = 0.0
+        
+    def configure(
+        self,
+        fault_type="none",
+        joint_id=None,
+        leg_joints=None,
+        severity=1.0,):
+        """
+        Configure the current fault scenario.
+        """
+
+        self.reset()
+
+        if fault_type == "none":
+            return
+
+        if joint_id is not None:
+            self.set_single_joint_fault(
+                fault_type=fault_type,
+                joint_id=joint_id,
+                severity=severity,
+            )
+
+        elif leg_joints is not None:
+            self.set_leg_fault(
+                fault_type=fault_type,
+                leg_joints=leg_joints,
+                severity=severity,
+            )   
 
     # ---------------------------------------------------------
     # Single actuator fault
