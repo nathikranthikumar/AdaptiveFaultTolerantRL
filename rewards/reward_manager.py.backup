@@ -1,0 +1,81 @@
+"""
+Reward manager for quadruped locomotion.
+"""
+import numpy as np
+
+from rewards.reward_terms import (
+    forward_velocity_reward,
+    survival_reward,
+    action_penalty,
+    fall_penalty,
+    upright_reward,
+    height_reward,
+    angular_velocity_penalty,
+)
+
+
+class RewardManager:
+
+    def __init__(self, robot, command_manager):
+        self.robot = robot
+        self.command_manager = command_manager
+
+    def compute_reward(self, action):
+
+        command = self.command_manager.get_command()
+
+        reward = 0.0
+
+        # =========================================================
+        # 1. Forward locomotion - PRIMARY OBJECTIVE
+        # =========================================================
+
+        reward += 2.0 * forward_velocity_reward(
+            self.robot,
+            command,
+        )
+
+        # =========================================================
+        # 2. Survival
+        # =========================================================
+
+        reward += 0.02 * survival_reward()
+
+        # =========================================================
+        # 3. Upright posture
+        # =========================================================
+
+        reward += 0.05 * upright_reward(
+            self.robot,
+        )
+
+        # =========================================================
+        # 4. Body height
+        # =========================================================
+
+        reward += 0.05 * height_reward(
+            self.robot,
+        )
+
+        # =========================================================
+        # 5. Angular stability
+        # =========================================================
+
+        reward += angular_velocity_penalty(
+            self.robot,
+        )
+        # =========================================================
+        # 6. Action regularization
+        # =========================================================
+
+        reward += action_penalty(action)
+
+        # =========================================================
+        # 7. Fall penalty
+        # =========================================================
+
+        reward += fall_penalty(
+            self.robot,
+        )
+
+        return float(reward)

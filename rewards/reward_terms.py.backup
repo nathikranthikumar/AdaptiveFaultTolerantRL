@@ -1,0 +1,190 @@
+"""
+Individual reward terms for quadruped locomotion.
+"""
+
+import numpy as np
+
+
+# =========================================================
+# Forward velocity tracking
+# =========================================================
+
+def forward_velocity_reward(robot, command):
+    """
+    Reward commanded forward locomotion.
+
+    The reward is:
+        - near zero when the robot is stationary,
+        - high when actual velocity matches the command,
+        - reduced when the robot moves too slowly,
+        - reduced when it overshoots the command,
+        - strongly penalized for backward motion.
+    """
+
+    actual_velocity = float(
+        robot.get_base_body_velocity()[0]
+    )
+
+    target_velocity = float(command[0])
+
+    if target_velocity <= 0.0:
+        return 0.0
+
+    # ---------------------------------------------------------
+    # 1. Velocity tracking
+    # ---------------------------------------------------------
+
+    error = actual_velocity - target_velocity
+
+    sigma = 0.10
+
+    tracking_reward = np.exp(
+        -(error ** 2) /
+        (2.0 * sigma ** 2)
+    )
+
+    # ---------------------------------------------------------
+    # 2. Forward-motion incentive
+    # ---------------------------------------------------------
+
+    velocity_ratio = np.clip(
+        actual_velocity / target_velocity,
+        0.0,
+        1.0
+    )
+
+    # ---------------------------------------------------------
+    # 3. Remove stationary-reward loophole
+    # ---------------------------------------------------------
+
+    # At vx = 0, this becomes zero.
+    # At vx = target, this becomes one.
+    locomotion_reward = (
+        tracking_reward * velocity_ratio
+    )
+
+    # ---------------------------------------------------------
+    # 4. Strong penalty for backward motion
+    # ---------------------------------------------------------
+
+    if actual_velocity < 0.0:
+        locomotion_reward *= 0.1
+
+    return float(
+        np.clip(
+            locomotion_reward,
+            0.0,
+            1.0
+        )
+    )
+# =========================================================
+# Survival
+# =========================================================
+
+def survival_reward():
+    """
+    Small positive reward for remaining alive.
+    """
+    return 1.0
+
+
+# =========================================================
+# Action regularization
+# =========================================================
+
+def action_penalty(action):
+    """
+    Penalize unnecessarily large control commands.
+    """
+
+    return -0.001 * np.sum(
+        np.square(action)
+    )
+
+
+# =========================================================
+# Fall penalty
+# =========================================================
+
+def fall_penalty(robot):
+    """
+    Penalize the robot when it falls below the height threshold.
+    """
+
+    base_height = float(robot.data.qpos[2])
+
+    if base_height < 0.20:
+        return -50.0
+
+    return 0.0
+
+
+# =========================================================
+# Upright posture reward
+# =========================================================
+
+def upright_reward(robot):
+    """
+    Reward maintaining an upright body orientation.
+    """
+
+    quat = robot.data.qpos[3:7]
+
+    w, x, y, z = quat
+
+    roll = np.arctan2(
+        2.0 * (w * x + y * z),
+        1.0 - 2.0 * (x * x + y * y)
+    )
+
+    pitch = np.arcsin(
+        np.clip(
+            2.0 * (w * y - z * x),
+            -1.0,
+            1.0
+        )
+    )
+
+    return float(
+        np.exp(
+            -5.0 * (roll ** 2 + pitch ** 2)
+        )
+    )
+
+
+# =========================================================
+# Body height reward
+# =========================================================
+
+def height_reward(robot):
+    """
+    Encourage the robot to maintain its nominal body height.
+    """
+
+    height = float(robot.data.qpos[2])
+
+    target_height = 0.44
+
+    return float(
+        np.exp(
+            -20.0 * (height - target_height) ** 2
+        )
+    )
+
+
+# =========================================================
+# Angular velocity penalty
+# =========================================================
+
+def angular_velocity_penalty(robot):
+    """
+    Penalize excessive body angular velocity.
+    """
+
+    omega = robot.get_base_angular_velocity()
+
+    return float(
+        -0.02 * np.sum(
+            np.square(omega)
+        )
+    )
