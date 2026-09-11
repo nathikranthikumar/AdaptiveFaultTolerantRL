@@ -7,15 +7,21 @@ __pycache__/
 .venv/
 venv/
 env/
+.env
+*.egg-info/
 
-# Training outputs
+# Training logs
 logs/
-results/
+**/tensorboard/
 
-# Jupyter
-.ipynb_checkpoints/
+# Generated results and model checkpoints
+results/
+!results/README.md
+
+# Local audit archives
+*_audit.zip
 
 # OS/editor files
 .DS_Store
-*.swp
-*~
+.vscode/
+.idea/

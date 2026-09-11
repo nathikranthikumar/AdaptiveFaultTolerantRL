@@ -1,4 +1,5 @@
 import os
+import argparse
 
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import (
@@ -14,14 +15,19 @@ from environments.quadruped_env import QuadrupedEnv
 # Configuration
 # ============================================================
 
-TOTAL_TIMESTEPS = 100_000
+TOTAL_TIMESTEPS = 500_000
 
-SEED = 42
+#SEED = 42
 
-MODEL_DIR = "results/healthy/models"
-LOG_DIR = "results/healthy/tensorboard"
-EVAL_DIR = "results/healthy/evaluation"
+parser = argparse.ArgumentParser()
+parser.add_argument("--seed", type=int, default=0)
+args = parser.parse_args()
 
+SEED = args.seed
+
+MODEL_DIR = f"results/healthy/seed_{SEED}/models"
+LOG_DIR = f"results/healthy/seed_{SEED}/tensorboard"
+EVAL_DIR = f"results/healthy/seed_{SEED}/evaluation"
 
 os.makedirs(MODEL_DIR, exist_ok=True)
 os.makedirs(LOG_DIR, exist_ok=True)
@@ -33,7 +39,7 @@ os.makedirs(EVAL_DIR, exist_ok=True)
 # ============================================================
 
 train_env = Monitor(
-    QuadrupedEnv()
+    QuadrupedEnv(randomize_faults=False)
 )
 
 
@@ -42,7 +48,7 @@ train_env = Monitor(
 # ============================================================
 
 eval_env = Monitor(
-    QuadrupedEnv()
+    QuadrupedEnv(randomize_faults=False)
 )
 
 
@@ -134,7 +140,7 @@ model.learn(
 
 final_model_path = os.path.join(
     MODEL_DIR,
-    "healthy_final"
+    f"healthy_seed_{SEED}"
 )
 
 model.save(final_model_path)

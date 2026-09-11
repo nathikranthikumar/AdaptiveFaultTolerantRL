@@ -4,7 +4,6 @@ import numpy as np
 class LocomotionMetrics:
 
     def __init__(self):
-
         self.reset()
 
     def reset(self):
@@ -26,31 +25,62 @@ class LocomotionMetrics:
             float(robot.data.qpos[2])
         )
 
+        forward_velocity = float(
+            robot.get_base_body_velocity()[0]
+        )
+
         self.forward_velocity.append(
-            float(robot.data.qvel[0])
+            forward_velocity
         )
 
     def compute(self):
 
         if len(self.rewards) == 0:
 
-            return {}
+            return {
+                "total_reward": 0.0,
+                "distance": 0.0,
+                "net_x_displacement": 0.0,
+                "average_forward_velocity": 0.0,
+                "forward_velocity_std": 0.0,
+                "mean_base_height": 0.0,
+                "base_height_std": 0.0,
+                "minimum_base_height": 0.0,
+                "maximum_base_height": 0.0,
+                "episode_length": 0,
+            }
 
-        rewards = np.asarray(self.rewards)
+        rewards = np.asarray(
+            self.rewards,
+            dtype=np.float64
+        )
 
-        base_x = np.asarray(self.base_x)
+        base_x = np.asarray(
+            self.base_x,
+            dtype=np.float64
+        )
 
         base_height = np.asarray(
-            self.base_height
+            self.base_height,
+            dtype=np.float64
         )
 
         forward_velocity = np.asarray(
-            self.forward_velocity
+            self.forward_velocity,
+            dtype=np.float64
         )
 
-        distance = (
+        # --------------------------------------------------
+        # Net displacement in world X direction
+        # --------------------------------------------------
+
+        net_x_displacement = (
             base_x[-1] - base_x[0]
         )
+
+        # --------------------------------------------------
+        # Forward velocity statistics
+        # --------------------------------------------------
 
         average_velocity = np.mean(
             forward_velocity
@@ -59,6 +89,28 @@ class LocomotionMetrics:
         velocity_std = np.std(
             forward_velocity
         )
+
+        # --------------------------------------------------
+        # Velocity-integrated forward distance
+        # --------------------------------------------------
+
+        try:
+            dt = float(
+                robot.model.opt.timestep
+            )
+        except Exception:
+            dt = 0.01
+
+        forward_distance = np.sum(
+            np.maximum(
+                forward_velocity,
+                0.0
+            )
+        ) * dt
+
+        # --------------------------------------------------
+        # Height statistics
+        # --------------------------------------------------
 
         minimum_height = np.min(
             base_height
@@ -81,8 +133,13 @@ class LocomotionMetrics:
             "total_reward":
                 float(np.sum(rewards)),
 
+            # Forward locomotion distance
             "distance":
-                float(distance),
+                float(forward_distance),
+
+            # World-frame X displacement
+            "net_x_displacement":
+                float(net_x_displacement),
 
             "average_forward_velocity":
                 float(average_velocity),
