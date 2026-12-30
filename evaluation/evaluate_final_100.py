@@ -204,6 +204,8 @@ def activate_failure(env, condition: str) -> None:
         leg_joints=LEG_JOINTS[condition],
         severity=1.0,
     )
+
+    env.failure_trigger_step = FAILURE_STEP
     env.failure_triggered = True
     env.failure_leg = condition
     if getattr(env.fault_injector, "fault_type", None) != "leg_dead":

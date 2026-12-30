@@ -433,6 +433,7 @@ def activate_failure(
         severity=1.0,
     )
 
+    env.failure_trigger_step = FAILURE_STEP
     env.failure_triggered = True
     env.failure_leg = condition
 
